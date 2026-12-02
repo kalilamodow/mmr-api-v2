@@ -100,6 +100,12 @@ export class RocketLeague {
     this.requestId = 1;
   }
 
+  public async wake() {
+    if (this.socket === null || this.socket.readyState !== WebSocket.OPEN) {
+      await this.activate();
+    }
+  }
+
   public async getPlayerSkill(playerId: string) {
     return this.send<PlayerSkillData>(
       "Skills/GetPlayerSkill v1",

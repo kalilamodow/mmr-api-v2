@@ -124,6 +124,11 @@ app.get("/webadmin/api/logs", (c) => {
   return c.json({ logs: logger.getLogs() });
 });
 
+app.get("/warm-up", async (c) => {
+  await rocketLeague.wake();
+  return c.json({ status: "ok" });
+});
+
 function muToMMR(mu: number) {
   return Math.ceil(mu * 20 + 100);
 }
