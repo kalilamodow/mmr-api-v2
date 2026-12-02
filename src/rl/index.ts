@@ -102,7 +102,6 @@ export class RocketLeague {
 
   public async getPlayerSkill(playerId: string) {
     return this.send<PlayerSkillData>(
-      this.auth,
       "Skills/GetPlayerSkill v1",
       JSON.stringify({
         PlayerID: playerId,
@@ -112,7 +111,6 @@ export class RocketLeague {
 
   public async getPlayerProfile(playerId: string) {
     return this.send<PlayerProfileResult>(
-      this.auth,
       "Players/GetProfile v1",
       JSON.stringify({
         PlayerIDs: [playerId],
@@ -122,7 +120,6 @@ export class RocketLeague {
 
   public async getPlayerClubDetails(playerId: string) {
     return this.send<ClubDetailsResult>(
-      this.auth,
       "Clubs/GetPlayerClubDetails v2",
       JSON.stringify({
         PlayerID: playerId,
@@ -130,9 +127,9 @@ export class RocketLeague {
     );
   }
 
-  private async send<T>(auth: EOSAuth, service: string, body: string) {
+  private async send<T>(service: string, body: string) {
     if (this.socket === null || this.socket.readyState !== WebSocket.OPEN) {
-      await this.activate(auth);
+      await this.activate();
     }
 
     this.requestId++;
@@ -155,12 +152,12 @@ export class RocketLeague {
   }
 
   private currentActivationPromise: Promise<void> | null = null;
-  private activate(credentials: EOSAuth) {
+  private activate() {
     if (this.currentActivationPromise !== null)
       return this.currentActivationPromise;
 
     this.currentActivationPromise = (async () => {
-      const psynet = await loginToPsynet(credentials, this.versioning);
+      const psynet = await loginToPsynet(this.auth, this.versioning);
       this.socket = new WebSocket(psynet.PerConURLv2, {
         headers: {
           PsyToken: psynet.PsyToken,
