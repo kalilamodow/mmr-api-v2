@@ -43,10 +43,10 @@ async function initializeAuth() {
   }
 
   setInterval(
-    () => {
+    async () => {
       if (auth.exists()) {
         logger.log("authentication", "Automatic authentication refresh");
-        auth.refresh();
+        await auth.refresh();
       }
     },
     60 * 60 * 1000,

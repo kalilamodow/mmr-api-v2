@@ -69,7 +69,7 @@ export async function loginToPsynet(
       `got refreshable error (${json.Error.Type}). refreshing.`,
       "warn",
     );
-    auth.refresh();
+    await auth.refresh();
     return loginToPsynet(auth, versioning);
   }
 
