@@ -164,7 +164,7 @@ export class RocketLeague {
 
     this.currentActivationPromise = (async () => {
       const psynet = await loginToPsynet(this.auth, this.versioning);
-      this.socket = new WebSocket(psynet.PerConURLv2, {
+      const socket = new WebSocket(psynet.PerConURLv2, {
         headers: {
           PsyToken: psynet.PsyToken,
           PsySessionID: psynet.SessionID,
@@ -173,7 +173,7 @@ export class RocketLeague {
         },
       });
 
-      this.socket.addEventListener("message", (msg) => {
+      socket.addEventListener("message", (msg) => {
         const resp = parseHttpResponse(msg.data.toString());
         this.resetAutoDisconnectTimer();
 
@@ -189,24 +189,44 @@ export class RocketLeague {
         });
       });
 
-      this.socket.on("error", (err) => {
+      socket.on("error", (err) => {
         logger.log("RocketLeague.activate", JSON.stringify(err), "error");
       });
 
-      this.socket.on("close", () => {
-        this.resetAutoDisconnectTimer(false);
+      socket.on("close", () => {
+        if (this.socket === socket) this.resetAutoDisconnectTimer(false);
       });
 
-      await new Promise<void>((resolve) => {
-        this.socket!.addEventListener("open", async () => {
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          clearTimeout(timer);
+          socket.off("open", onOpen);
+          socket.off("error", onError);
+          socket.off("close", onClose);
+        };
+        const onOpen = () => {
+          cleanup();
+          this.socket = socket;
           this.resetAutoDisconnectTimer();
           this.requestId = 1;
           resolve();
-        });
+        };
+        const onError = (err: Error) => {
+          cleanup();
+          reject(err);
+          socket.terminate();
+        };
+        const onClose = () => onError(new Error("Socket closed before opening"));
+        const timer = setTimeout(() => {
+          onError(new Error("PsyNet WebSocket handshake timed out"));
+        }, 8000);
+        socket.once("open", onOpen);
+        socket.once("error", onError);
+        socket.once("close", onClose);
       });
-
+    })().finally(() => {
       this.currentActivationPromise = null;
-    })();
+    });
     return this.currentActivationPromise;
   }
 
